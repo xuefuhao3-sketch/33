@@ -138,6 +138,22 @@ class LineupViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun applyPreset(mapId: String, operator: OperatorRole?) {
+        val resolved = DeltaForceCatalog.findMap(mapId)
+        _selectedMapId.value = resolved.id
+        _selectedSectorName.value = null
+        _selectedOperator.value = operator
+        _selectedPurpose.value = null
+        _selectedDifficulty.value = null
+        _favoritesOnly.value = false
+        _searchQuery.value = ""
+        _expandedLineupId.value = null
+        _focusedMapSectorId.value = resolved.sectors.firstOrNull()?.id
+        viewModelScope.launch {
+            prefsRepo.updateMapId(resolved.id)
+        }
+    }
+
     fun selectSectorFilter(sectorName: String?) {
         _selectedSectorName.value = if (_selectedSectorName.value == sectorName) null else sectorName
     }

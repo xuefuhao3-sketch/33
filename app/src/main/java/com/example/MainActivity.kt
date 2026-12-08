@@ -202,6 +202,7 @@ fun DeltaLineupApp(
                         LineupGuideScreen(
                             uiState = uiState,
                             onSelectMap = viewModel::selectMap,
+                            onApplyPreset = viewModel::applyPreset,
                             onSelectSectorFilter = viewModel::selectSectorFilter,
                             onSelectOperatorFilter = viewModel::selectOperatorFilter,
                             onSelectPurposeFilter = viewModel::selectPurposeFilter,

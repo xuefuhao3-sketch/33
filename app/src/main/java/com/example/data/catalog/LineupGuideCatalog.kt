@@ -7,7 +7,12 @@ import com.example.data.model.OperatorRole
 
 object LineupGuideCatalog {
 
-    val lineups: List<GadgetLineup> = damAndSpaceLineups + valleyBrakkeshPrisonLineups
+    val lineups: List<GadgetLineup> =
+        spaceCityLunaCoreLineups +
+            spaceCityLunaOuterLineups +
+            spaceCityVyronLineups +
+            damAndSpaceLineups +
+            valleyBrakkeshPrisonLineups
 
     fun lineupsForMap(mapId: String): List<GadgetLineup> =
         lineups.filter { it.mapId == mapId }

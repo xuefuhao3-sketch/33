@@ -108,6 +108,7 @@ import kotlin.math.sin
 fun LineupGuideScreen(
     uiState: LineupUiState,
     onSelectMap: (String) -> Unit,
+    onApplyPreset: (String, OperatorRole?) -> Unit,
     onSelectSectorFilter: (String?) -> Unit,
     onSelectOperatorFilter: (OperatorRole?) -> Unit,
     onSelectPurposeFilter: (LineupPurpose?) -> Unit,
@@ -128,6 +129,18 @@ fun LineupGuideScreen(
     }
     val sectorNames = remember(mapLineups) {
         mapLineups.map { it.sectorName }.distinct()
+    }
+    val spaceLunaCount = remember {
+        LineupGuideCatalog.lineupsForMap("space_city").count { it.operator == OperatorRole.LUNA }
+    }
+    val spaceVyronCount = remember {
+        LineupGuideCatalog.lineupsForMap("space_city").count { it.operator == OperatorRole.VYRON }
+    }
+    val zeroDamCount = remember {
+        LineupGuideCatalog.lineupsForMap("zero_dam").size
+    }
+    val baseLineupsForOperatorCounts = remember(uiState.searchQuery, mapLineups) {
+        if (uiState.searchQuery.isNotBlank()) LineupGuideCatalog.lineups else mapLineups
     }
     val hasActiveFilters = uiState.selectedSectorName != null ||
         uiState.selectedOperator != null ||
@@ -213,6 +226,98 @@ fun LineupGuideScreen(
                 )
             }
 
+            // 2.5 Quick-Jump Tactical Topic Presets
+            item {
+                val isSpaceLunaPreset = uiState.selectedMapId == "space_city" &&
+                    uiState.selectedOperator == OperatorRole.LUNA &&
+                    uiState.selectedSectorName == null &&
+                    uiState.searchQuery.isBlank() &&
+                    !uiState.favoritesOnly
+                val isSpaceVyronPreset = uiState.selectedMapId == "space_city" &&
+                    uiState.selectedOperator == OperatorRole.VYRON &&
+                    uiState.selectedSectorName == null &&
+                    uiState.searchQuery.isBlank() &&
+                    !uiState.favoritesOnly
+                val isZeroDamPreset = uiState.selectedMapId == "zero_dam" &&
+                    uiState.selectedOperator == null &&
+                    uiState.selectedSectorName == null &&
+                    uiState.searchQuery.isBlank() &&
+                    !uiState.favoritesOnly
+
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    item {
+                        Text(
+                            text = "热门专题",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TacAmber
+                        )
+                    }
+                    item {
+                        FilterChip(
+                            selected = isSpaceLunaPreset,
+                            onClick = { onApplyPreset("space_city", OperatorRole.LUNA) },
+                            label = { Text("航天·露娜全${spaceLunaCount}点位") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = TacCyanContainer,
+                                selectedLabelColor = TacCyan,
+                                containerColor = TacArmorElevated,
+                                labelColor = TacTextPrimary
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                if (isSpaceLunaPreset) TacCyan else TacGridBorder
+                            ),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("preset_space_luna")
+                        )
+                    }
+                    item {
+                        FilterChip(
+                            selected = isSpaceVyronPreset,
+                            onClick = { onApplyPreset("space_city", OperatorRole.VYRON) },
+                            label = { Text("航天·威龙虎蹲${spaceVyronCount}式") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = TacCrimsonContainer,
+                                selectedLabelColor = TacCrimson,
+                                containerColor = TacArmorElevated,
+                                labelColor = TacTextPrimary
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                if (isSpaceVyronPreset) TacCrimson else TacGridBorder
+                            ),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("preset_space_vyron")
+                        )
+                    }
+                    item {
+                        FilterChip(
+                            selected = isZeroDamPreset,
+                            onClick = { onApplyPreset("zero_dam", null) },
+                            label = { Text("零号大坝·全${zeroDamCount}点位") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = TacEmeraldContainer,
+                                selectedLabelColor = TacEmerald,
+                                containerColor = TacArmorElevated,
+                                labelColor = TacTextPrimary
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                if (isZeroDamPreset) TacEmerald else TacGridBorder
+                            ),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("preset_zero_dam")
+                        )
+                    }
+                }
+            }
+
             // 3. Map Selector + Favorites Toggle
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -289,10 +394,13 @@ fun LineupGuideScreen(
                         }
                         items(sectorNames) { sector ->
                             val selected = uiState.selectedSectorName == sector
+                            val sectorCount = remember(mapLineups, sector) {
+                                mapLineups.count { it.sectorName == sector }
+                            }
                             FilterChip(
                                 selected = selected,
                                 onClick = { onSelectSectorFilter(sector) },
-                                label = { Text(sector) },
+                                label = { Text("$sector ($sectorCount)") },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = TacCyanContainer,
                                     selectedLabelColor = TacCyan,
@@ -315,7 +423,7 @@ fun LineupGuideScreen(
                         FilterChip(
                             selected = uiState.selectedOperator == null,
                             onClick = { onSelectOperatorFilter(null) },
-                            label = { Text("全干员") },
+                            label = { Text("全干员 (${baseLineupsForOperatorCounts.size})") },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = TacAmberContainer,
                                 selectedLabelColor = TacAmber,
@@ -327,10 +435,13 @@ fun LineupGuideScreen(
                     }
                     items(OperatorRole.entries) { op ->
                         val selected = uiState.selectedOperator == op
+                        val opCount = remember(baseLineupsForOperatorCounts, op) {
+                            baseLineupsForOperatorCounts.count { it.operator == op }
+                        }
                         FilterChip(
                             selected = selected,
                             onClick = { onSelectOperatorFilter(op) },
-                            label = { Text("${op.displayName}·${op.roleClass}") },
+                            label = { Text("${op.displayName}·$opCount") },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = TacAmberContainer,
                                 selectedLabelColor = TacAmber,
