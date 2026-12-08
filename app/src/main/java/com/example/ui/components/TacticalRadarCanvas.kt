@@ -61,8 +61,8 @@ import kotlin.math.sin
 @Composable
 fun TacticalRadarCanvas(
     map: TacticalMap,
-    teamSector: TacticalSector?,
-    enemySector: TacticalSector?,
+    focusedSector: TacticalSector?,
+    lineupCountsBySector: Map<String, Int>,
     onSectorClick: (TacticalSector) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -71,7 +71,7 @@ fun TacticalRadarCanvas(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 5200, easing = LinearEasing),
+            animation = tween(durationMillis = 5600, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "sweep_angle"
@@ -80,7 +80,7 @@ fun TacticalRadarCanvas(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(270.dp)
+            .height(280.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(
                 Brush.radialGradient(
@@ -98,7 +98,6 @@ fun TacticalRadarCanvas(
             val center = Offset(w / 2f, h / 2f)
             val maxRadius = minOf(w, h) * 0.44f
 
-            // Grid lines
             val cols = 6
             val rows = 4
             for (i in 1 until cols) {
@@ -120,27 +119,25 @@ fun TacticalRadarCanvas(
                 )
             }
 
-            // Concentric radar rings
             val ringStroke = Stroke(
                 width = 1.2f,
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f)
             )
             listOf(0.45f, 0.75f, 1.0f).forEach { factor ->
                 drawCircle(
-                    color = TacEmerald.copy(alpha = 0.22f),
+                    color = TacCyan.copy(alpha = 0.22f),
                     radius = maxRadius * factor,
                     center = center,
                     style = ringStroke
                 )
             }
 
-            // Radar sweep beam
             val rad = Math.toRadians(sweepAngle.toDouble())
             val endX = center.x + (maxRadius * cos(rad)).toFloat()
             val endY = center.y + (maxRadius * sin(rad)).toFloat()
             drawLine(
                 brush = Brush.linearGradient(
-                    colors = listOf(TacEmerald.copy(alpha = 0.55f), TacEmerald.copy(alpha = 0.05f)),
+                    colors = listOf(TacCyan.copy(alpha = 0.45f), TacCyan.copy(alpha = 0.04f)),
                     start = center,
                     end = Offset(endX, endY)
                 ),
@@ -149,28 +146,27 @@ fun TacticalRadarCanvas(
                 strokeWidth = 3f
             )
 
-            // Line connecting team & enemy sectors if both set
-            if (teamSector != null && enemySector != null && teamSector.id != enemySector.id) {
-                drawLine(
-                    color = TacAmber.copy(alpha = 0.75f),
-                    start = Offset(w * teamSector.xFraction, h * teamSector.yFraction),
-                    end = Offset(w * enemySector.xFraction, h * enemySector.yFraction),
-                    strokeWidth = 2.5f,
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f)
+            // Crosshair reticle around focused sector
+            if (focusedSector != null) {
+                val fx = w * focusedSector.xFraction
+                val fy = h * focusedSector.yFraction
+                drawCircle(
+                    color = TacCyan.copy(alpha = 0.45f),
+                    radius = 28f,
+                    center = Offset(fx, fy),
+                    style = Stroke(width = 2f)
                 )
             }
         }
 
-        // Map POI Nodes
+        // POI Lineup Nodes
         map.sectors.forEach { sector ->
-            val isTeam = teamSector?.id == sector.id
-            val isEnemy = enemySector?.id == sector.id
-
+            val isFocused = focusedSector?.id == sector.id
+            val lineupCount = lineupCountsBySector[sector.id] ?: 0
             val nodeColor = when {
-                isEnemy -> TacCrimson
-                isTeam -> TacCyan
+                isFocused -> TacCyan
                 sector.isExtraction -> TacEmerald
-                sector.riskLevel == ThreatLevel.CRITICAL -> TacCrimson.copy(alpha = 0.85f)
+                sector.riskLevel == ThreatLevel.CRITICAL -> TacCrimson
                 sector.riskLevel == ThreatLevel.HIGH -> TacAmber
                 else -> TacTextPrimary.copy(alpha = 0.85f)
             }
@@ -181,7 +177,7 @@ fun TacticalRadarCanvas(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .offset { IntOffset(markerX - 48, markerY - 28) }
+                    .offset { IntOffset(markerX - 54, markerY - 26) }
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { onSectorClick(sector) }
                     .padding(horizontal = 4.dp, vertical = 2.dp)
@@ -190,38 +186,32 @@ fun TacticalRadarCanvas(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(if (isTeam || isEnemy) 26.dp else 20.dp)
+                        .size(if (isFocused) 26.dp else 22.dp)
                         .clip(CircleShape)
-                        .background(
-                            if (isTeam || isEnemy) nodeColor else TacArmorElevated
-                        )
+                        .background(if (isFocused) TacCyan else TacArmorElevated)
                         .border(
-                            width = if (isTeam || isEnemy) 2.dp else 1.5.dp,
+                            width = if (isFocused) 2.dp else 1.5.dp,
                             color = nodeColor,
                             shape = CircleShape
                         )
                 ) {
                     Text(
-                        text = when {
-                            isTeam -> "我"
-                            isEnemy -> "敌"
-                            else -> sector.code
-                        },
-                        color = if (isTeam || isEnemy) TacObsidian else nodeColor,
-                        fontSize = 9.sp,
+                        text = if (lineupCount > 0) "$lineupCount" else sector.code,
+                        color = if (isFocused) TacObsidian else nodeColor,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = sector.name,
-                    color = if (isTeam || isEnemy) nodeColor else TacTextPrimary,
+                    color = if (isFocused) TacCyan else TacTextPrimary,
                     style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .background(TacObsidian.copy(alpha = 0.82f), RoundedCornerShape(4.dp))
-                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                        .background(TacObsidian.copy(alpha = 0.86f), RoundedCornerShape(4.dp))
+                        .padding(horizontal = 5.dp, vertical = 1.dp)
                 )
             }
         }
@@ -231,17 +221,17 @@ fun TacticalRadarCanvas(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(10.dp)
-                .background(TacArmorPanel.copy(alpha = 0.85f), RoundedCornerShape(6.dp))
+                .background(TacArmorPanel.copy(alpha = 0.88f), RoundedCornerShape(6.dp))
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(TacCyan))
             Spacer(modifier = Modifier.width(4.dp))
-            Text("我方", style = MaterialTheme.typography.labelSmall, color = TacTextPrimary)
+            Text("当前点位", style = MaterialTheme.typography.labelSmall, color = TacTextPrimary)
             Spacer(modifier = Modifier.width(8.dp))
             Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(TacCrimson))
             Spacer(modifier = Modifier.width(4.dp))
-            Text("敌情", style = MaterialTheme.typography.labelSmall, color = TacTextPrimary)
+            Text("热点", style = MaterialTheme.typography.labelSmall, color = TacTextPrimary)
             Spacer(modifier = Modifier.width(8.dp))
             Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(TacEmerald))
             Spacer(modifier = Modifier.width(4.dp))

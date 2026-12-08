@@ -1,6 +1,6 @@
 {
-  "name": "三角洲指挥",
-  "description": "三角洲行动实时语音战术指挥助手，支持人工战场报点语音输入、AI实时态势分析与战术建议播报。",
+  "name": "三角洲道具",
+  "description": "三角洲行动全地图全干员道具描点攻略大全，收录零号大坝、航天基地、长弓溪谷、巴克什、潮汐监狱48个精准站位、仰角图解与干员机制，支持全离线查图与语音播报。",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

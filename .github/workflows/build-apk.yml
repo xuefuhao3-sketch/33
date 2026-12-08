@@ -69,6 +69,6 @@ jobs:
             gh release upload latest DeltaTac-debug.apk --clobber
           else
             gh release create latest DeltaTac-debug.apk \
-              --title "三角洲指挥 APK 最新版" \
-              --notes "直接点击下方 DeltaTac-debug.apk 下载到 Android 手机安装使用（支持在线 Gemini 实时推理与纯离线本地战术引擎）。"
+              --title "三角洲道具攻略 APK 最新版" \
+              --notes "直接点击下方 DeltaTac-debug.apk 下载到 Android 手机安装使用（全离线48个精选道具描点、雷达点位图与干员机制全书）。"
           fi
