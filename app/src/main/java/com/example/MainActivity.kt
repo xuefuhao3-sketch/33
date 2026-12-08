@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.outlined.GpsFixed
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Mic
@@ -47,6 +49,7 @@ import com.example.firebase.configureAppCheck
 import com.example.ui.TacticalViewModel
 import com.example.ui.screens.CombatLogScreen
 import com.example.ui.screens.CommandCenterScreen
+import com.example.ui.screens.LineupGuideScreen
 import com.example.ui.screens.TacticalMapScreen
 import com.example.ui.theme.DeltaTacTheme
 import com.example.ui.theme.TacArmorPanel
@@ -68,6 +71,12 @@ private sealed class TacticalRoute(
         labelRes = R.string.nav_command,
         selectedIcon = Icons.Filled.Mic,
         unselectedIcon = Icons.Outlined.Mic
+    )
+    data object Lineups : TacticalRoute(
+        route = "lineups",
+        labelRes = R.string.nav_lineups,
+        selectedIcon = Icons.Filled.GpsFixed,
+        unselectedIcon = Icons.Outlined.GpsFixed
     )
     data object Map : TacticalRoute(
         route = "map",
@@ -107,7 +116,12 @@ fun DeltaTacticalApp(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val logs by viewModel.recentLogs.collectAsStateWithLifecycle()
 
-    val routes = listOf(TacticalRoute.Command, TacticalRoute.Map, TacticalRoute.Logs)
+    val routes = listOf(
+        TacticalRoute.Command,
+        TacticalRoute.Lineups,
+        TacticalRoute.Map,
+        TacticalRoute.Logs
+    )
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
@@ -220,6 +234,28 @@ fun DeltaTacticalApp(
                             onSpeakBriefing = viewModel::speakBriefing,
                             onStopSpeaking = viewModel::stopSpeaking,
                             onNavigateToMap = { navigateToRoute(TacticalRoute.Map.route) },
+                            onOpenLineups = {
+                                viewModel.highlightLineup(null)
+                                navigateToRoute(TacticalRoute.Lineups.route)
+                            },
+                            onOpenRecommendedLineup = { lineupId ->
+                                viewModel.highlightLineup(lineupId)
+                                navigateToRoute(TacticalRoute.Lineups.route)
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+
+                    composable(TacticalRoute.Lineups.route) {
+                        LineupGuideScreen(
+                            activeMapId = uiState.context.mapId,
+                            activeOperator = uiState.context.operator,
+                            highlightedLineupId = uiState.highlightedLineupId,
+                            onSpeakCue = viewModel::speakCue,
+                            onApplyLineupToCommand = { lineup ->
+                                viewModel.applyLineupToCommand(lineup)
+                                navigateToRoute(TacticalRoute.Command.route)
+                            },
                             modifier = Modifier.fillMaxSize()
                         )
                     }

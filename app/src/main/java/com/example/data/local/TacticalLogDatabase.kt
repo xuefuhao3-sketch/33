@@ -29,7 +29,8 @@ data class TacticalLogEntity(
     val movementAdvice: String,
     val operatorSynergy: String,
     val voiceCallout: String,
-    val isOfflineEngine: Boolean
+    val isOfflineEngine: Boolean,
+    val recommendedLineupId: String? = null
 ) {
     fun toDomain(): TacticalBriefing = TacticalBriefing(
         id = id,
@@ -45,7 +46,8 @@ data class TacticalLogEntity(
         movementAdvice = movementAdvice,
         operatorSynergy = operatorSynergy,
         voiceCallout = voiceCallout,
-        isOfflineEngine = isOfflineEngine
+        isOfflineEngine = isOfflineEngine,
+        recommendedLineupId = recommendedLineupId
     )
 
     companion object {
@@ -63,7 +65,8 @@ data class TacticalLogEntity(
             movementAdvice = briefing.movementAdvice,
             operatorSynergy = briefing.operatorSynergy,
             voiceCallout = briefing.voiceCallout,
-            isOfflineEngine = briefing.isOfflineEngine
+            isOfflineEngine = briefing.isOfflineEngine,
+            recommendedLineupId = briefing.recommendedLineupId
         )
     }
 }
@@ -80,7 +83,7 @@ interface TacticalLogDao {
     suspend fun clearAll()
 }
 
-@Database(entities = [TacticalLogEntity::class], version = 2, exportSchema = false)
+@Database(entities = [TacticalLogEntity::class], version = 3, exportSchema = false)
 abstract class TacticalLogDatabase : RoomDatabase() {
     abstract fun tacticalLogDao(): TacticalLogDao
 

@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">三角洲指挥</string>
     <string name="nav_command">战术指挥</string>
+    <string name="nav_lineups">道具攻略</string>
     <string name="nav_map">地图报点</string>
     <string name="nav_logs">战局日志</string>
     <string name="ai_firebase_notice">Gemini 实时战术引擎已就绪：结合地图、干员与语音情报毫秒级推演</string>

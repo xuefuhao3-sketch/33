@@ -39,15 +39,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.MilitaryTech
-import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Shield
@@ -97,6 +99,7 @@ import androidx.core.content.ContextCompat
 import com.example.R
 import com.example.data.ai.TacticalAnalysisResult
 import com.example.data.catalog.DeltaForceCatalog
+import com.example.data.catalog.LineupGuideCatalog
 import com.example.data.model.GameMode
 import com.example.data.model.OperatorRole
 import com.example.data.model.SupplyStatus
@@ -141,6 +144,8 @@ fun CommandCenterScreen(
     onSpeakBriefing: (TacticalBriefing) -> Unit,
     onStopSpeaking: () -> Unit,
     onNavigateToMap: () -> Unit,
+    onOpenLineups: () -> Unit,
+    onOpenRecommendedLineup: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -195,6 +200,15 @@ fun CommandCenterScreen(
                     onSelectMap = onSelectMap,
                     onSelectOperator = onSelectOperator,
                     onToggleAutoVoice = onToggleAutoVoice
+                )
+            }
+
+            // 1.5 Primary Feature Entry: Dam / Space City Operator Gadget Lineups
+            item {
+                LineupQuickEntryBanner(
+                    mapName = uiState.currentMap.name,
+                    operatorName = uiState.context.operator.displayName,
+                    onClick = onOpenLineups
                 )
             }
 
@@ -292,7 +306,8 @@ fun CommandCenterScreen(
                         isSpeaking = uiState.isSpeaking,
                         onSpeakClick = {
                             if (uiState.isSpeaking) onStopSpeaking() else onSpeakBriefing(briefing)
-                        }
+                        },
+                        onOpenRecommendedLineup = onOpenRecommendedLineup
                     )
                 } else if (uiState.analysisState is TacticalAnalysisResult.Idle) {
                     EmptyCommandOnboardingCard()
@@ -990,12 +1005,80 @@ private fun ErrorAlertCard(
 }
 
 @Composable
+private fun LineupQuickEntryBanner(
+    mapName: String,
+    operatorName: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        color = TacCyanContainer.copy(alpha = 0.72f),
+        border = BorderStroke(1.dp, TacCyan.copy(alpha = 0.7f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .testTag("open_lineups_banner_button")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(TacCyan.copy(alpha = 0.18f))
+            ) {
+                Icon(
+                    imageVector = Icons.Default.GpsFixed,
+                    contentDescription = null,
+                    tint = TacCyan,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "大坝 / 航天 · 全角色区域道具描点攻略大全",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = TacTextPrimary
+                )
+                Text(
+                    text = "已定位 $mapName · $operatorName 专属站位与仰角瞄点",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TacCyan,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = "进入道具描点攻略",
+                tint = TacCyan,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
 fun TacticalBriefingCard(
     briefing: TacticalBriefing,
     isSpeaking: Boolean,
     onSpeakClick: () -> Unit,
+    onOpenRecommendedLineup: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    var showDetails by remember(briefing.id) { mutableStateOf(false) }
+    val matchedLineup = remember(briefing.recommendedLineupId) {
+        LineupGuideCatalog.findById(briefing.recommendedLineupId)
+    }
+
     val threatColor = when (briefing.threatLevel) {
         ThreatLevel.LOW -> TacEmerald
         ThreatLevel.ELEVATED -> TacCyan
@@ -1012,7 +1095,7 @@ fun TacticalBriefingCard(
     Card(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = TacArmorPanel),
-        border = BorderStroke(1.dp, threatColor.copy(alpha = 0.7f)),
+        border = BorderStroke(1.dp, threatColor.copy(alpha = 0.8f)),
         modifier = modifier
             .fillMaxWidth()
             .testTag("tactical_briefing_card")
@@ -1023,7 +1106,7 @@ fun TacticalBriefingCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Threat Banner + Replay TTS
+            // Threat Banner + Engine Badge + Replay TTS
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1031,22 +1114,34 @@ fun TacticalBriefingCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .background(threatBg, RoundedCornerShape(6.dp))
-                        .border(1.dp, threatColor, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Shield,
-                        contentDescription = null,
-                        tint = threatColor,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .background(threatBg, RoundedCornerShape(6.dp))
+                            .border(1.dp, threatColor, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Shield,
+                            contentDescription = null,
+                            tint = threatColor,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "${briefing.threatLevel.code} · ${briefing.threatLevel.label}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = threatColor
+                        )
+                    }
+
                     Text(
-                        text = "${briefing.threatLevel.code} · ${briefing.threatLevel.label}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = threatColor
+                        text = if (briefing.isOfflineEngine) "本地引擎" else "Gemini推演",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (briefing.isOfflineEngine) TacAmber else TacEmerald
                     )
                 }
 
@@ -1064,88 +1159,162 @@ fun TacticalBriefingCard(
                 }
             }
 
-            Text(
-                text = if (briefing.isOfflineEngine) {
-                    "【本地离线战术引擎 · 无需网络即可分析】"
-                } else {
-                    "【Gemini 实时战术推演】"
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = if (briefing.isOfflineEngine) TacAmber else TacEmerald
-            )
-
-            // Reported Intel Quote
-            Surface(
-                shape = MaterialTheme.shapes.small,
-                color = TacObsidian.copy(alpha = 0.75f),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "情报输入 (${briefing.mapName} · ${briefing.operatorName})：${briefing.rawIntel}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TacTextSecondary,
-                    modifier = Modifier.padding(10.dp)
-                )
-            }
-
-            // Primary Command Highlight
+            // Decisive Hero Order: Next Immediate Action
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = threatBg.copy(alpha = 0.55f),
-                border = BorderStroke(1.dp, threatColor.copy(alpha = 0.55f)),
+                color = threatBg.copy(alpha = 0.65f),
+                border = BorderStroke(1.5.dp, threatColor.copy(alpha = 0.75f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
+                Column(modifier = Modifier.padding(14.dp)) {
                     Text(
-                        text = "核心战术指令",
+                        text = "下一步立刻执行",
                         style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
                         color = threatColor
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = briefing.primaryCommand,
                         style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
                         color = TacTextPrimary
                     )
                 }
             }
 
-            // Situation Assessment
-            BriefingSection(
-                title = "战场态势研判",
-                body = briefing.situationAssessment,
-                accent = TacCyan
-            )
-
-            // Action Steps
+            // Ultra-short 2 Action Steps
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "分步执行动作",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = TacEmerald
-                )
-                briefing.actionSteps.forEach { step ->
+                briefing.actionSteps.take(2).forEach { step ->
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = TacObsidian.copy(alpha = 0.65f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = step,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            color = TacTextPrimary,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                        )
+                    }
+                }
+            }
+
+            // Optional Direct Gadget Lineup Shortcut
+            if (matchedLineup != null && onOpenRecommendedLineup != null) {
+                Surface(
+                    onClick = { onOpenRecommendedLineup(matchedLineup.id) },
+                    shape = MaterialTheme.shapes.small,
+                    color = TacCyanContainer.copy(alpha = 0.75f),
+                    border = BorderStroke(1.dp, TacCyan.copy(alpha = 0.7f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("open_recommended_lineup_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.GpsFixed,
+                            contentDescription = null,
+                            tint = TacCyan,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "推荐道具描点：${matchedLineup.sectorName} · ${matchedLineup.gadgetName}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TacCyan
+                            )
+                            Text(
+                                text = matchedLineup.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = TacTextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = "查看描点教学",
+                            tint = TacCyan,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
+            // Collapsible Detailed Rationale (Hidden by default to reduce reading load)
+            Surface(
+                onClick = { showDetails = !showDetails },
+                shape = MaterialTheme.shapes.small,
+                color = TacArmorElevated.copy(alpha = 0.6f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("toggle_briefing_details_button")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                     Text(
-                        text = step,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = TacTextPrimary
+                        text = if (showDetails) "收起战况说明与干员协同" else "展开战况说明（转点 / 技能 / 原始情报）",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TacTextSecondary
+                    )
+                    Icon(
+                        imageVector = if (showDetails) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = null,
+                        tint = TacTextSecondary
                     )
                 }
             }
 
-            // Movement & Rotation
-            BriefingSection(
-                title = "转点与撤离路线",
-                body = briefing.movementAdvice,
-                accent = TacAmber
-            )
+            AnimatedVisibility(visible = showDetails) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = TacObsidian.copy(alpha = 0.75f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "情报输入 (${briefing.mapName} · ${briefing.operatorName})：${briefing.rawIntel}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TacTextSecondary,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
 
-            // Operator Synergy
-            BriefingSection(
-                title = "干员技能协同",
-                body = briefing.operatorSynergy,
-                accent = TacEmerald
-            )
+                    BriefingSection(
+                        title = "战场态势判断",
+                        body = briefing.situationAssessment,
+                        accent = TacCyan
+                    )
+
+                    BriefingSection(
+                        title = "转点与撤离",
+                        body = briefing.movementAdvice,
+                        accent = TacAmber
+                    )
+
+                    BriefingSection(
+                        title = "技能使用细节",
+                        body = briefing.operatorSynergy,
+                        accent = TacEmerald
+                    )
+                }
+            }
         }
     }
 }

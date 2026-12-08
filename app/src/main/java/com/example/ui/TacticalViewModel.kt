@@ -12,6 +12,7 @@ import com.example.data.local.TacticalLogDatabase
 import com.example.data.local.TacticalLogEntity
 import com.example.data.local.TacticalPreferencesRepository
 import com.example.data.model.BattlefieldContext
+import com.example.data.model.GadgetLineup
 import com.example.data.model.GameMode
 import com.example.data.model.OperatorRole
 import com.example.data.model.SupplyStatus
@@ -43,7 +44,8 @@ data class TacticalUiState(
     val latestBriefing: TacticalBriefing? = null,
     val voiceListenState: VoiceListenState = VoiceListenState.Idle,
     val isSpeechServiceAvailable: Boolean = true,
-    val isSpeaking: Boolean = false
+    val isSpeaking: Boolean = false,
+    val highlightedLineupId: String? = null
 ) {
     val isUsingOfflineEngine: Boolean
         get() = !isFirebaseAvailable || preferOfflineMode || !isDeviceOnline
@@ -68,6 +70,7 @@ class TacticalViewModel(application: Application) : AndroidViewModel(application
     private val _autoVoice = MutableStateFlow(true)
     private val _preferOffline = MutableStateFlow(false)
     private val _isDeviceOnline = MutableStateFlow(networkMonitor.isCurrentlyOnline())
+    private val _highlightedLineupId = MutableStateFlow<String?>(null)
 
     private var analysisJob: Job? = null
 
@@ -81,7 +84,8 @@ class TacticalViewModel(application: Application) : AndroidViewModel(application
         val ctx: BattlefieldContext,
         val input: String,
         val analysis: TacticalAnalysisResult,
-        val briefing: TacticalBriefing?
+        val briefing: TacticalBriefing?,
+        val highlightedLineupId: String?
     )
 
     private data class VoiceNetworkDraft(
@@ -93,7 +97,14 @@ class TacticalViewModel(application: Application) : AndroidViewModel(application
     )
 
     val uiState: StateFlow<TacticalUiState> = combine(
-        combine(_contextState, _intelInput, _analysisState, _latestBriefing, ::CoreDraft),
+        combine(
+            _contextState,
+            _intelInput,
+            _analysisState,
+            _latestBriefing,
+            _highlightedLineupId,
+            ::CoreDraft
+        ),
         combine(
             _autoVoice,
             _preferOffline,
@@ -115,7 +126,8 @@ class TacticalViewModel(application: Application) : AndroidViewModel(application
             latestBriefing = core.briefing,
             voiceListenState = vn.listenState,
             isSpeechServiceAvailable = voiceController.isRecognitionAvailable,
-            isSpeaking = vn.speaking
+            isSpeaking = vn.speaking,
+            highlightedLineupId = core.highlightedLineupId
         )
     }.stateIn(
         viewModelScope,
@@ -293,6 +305,35 @@ class TacticalViewModel(application: Application) : AndroidViewModel(application
             "我方当前位于${sector.name}（${sector.code}），请求下一步推进或撤离路线建议。"
         }
         submitIntelReport(intel)
+    }
+
+    fun highlightLineup(lineupId: String?) {
+        _highlightedLineupId.value = lineupId
+    }
+
+    fun speakCue(text: String) {
+        voiceController.speak(text)
+    }
+
+    fun applyLineupToCommand(lineup: GadgetLineup) {
+        val targetMap = DeltaForceCatalog.findMap(lineup.mapId)
+        val matchedSector = targetMap.sectors.firstOrNull { it.id == lineup.sectorId }
+        _contextState.update {
+            it.copy(
+                mode = targetMap.mode,
+                mapId = targetMap.id,
+                mapName = targetMap.name,
+                operator = lineup.operator,
+                teamSector = matchedSector ?: it.teamSector,
+                enemySector = null
+            )
+        }
+        _intelInput.value = "我在${lineup.sectorName}用${lineup.operator.displayName}卡「${lineup.title}」点位，听见近点脚步，下一步怎么打？"
+        viewModelScope.launch {
+            prefsRepo.updateMode(targetMap.mode)
+            prefsRepo.updateMapId(targetMap.id)
+            prefsRepo.updateOperator(lineup.operator)
+        }
     }
 
     fun speakBriefing(briefing: TacticalBriefing) {

@@ -20,10 +20,10 @@ enum class OperatorRole(
 }
 
 enum class ThreatLevel(val label: String, val code: String) {
-    LOW("低威胁 · 态势可控", "DEFCON-4"),
-    ELEVATED("中等威胁 · 保持戒备", "DEFCON-3"),
+    LOW("低威胁 · 可控", "DEFCON-4"),
+    ELEVATED("中等威胁 · 戒备", "DEFCON-3"),
     HIGH("高危交火 · 立即执行", "DEFCON-2"),
-    CRITICAL("极危状态 · 优先保命/撤离", "DEFCON-1")
+    CRITICAL("极危 · 优先保命/撤离", "DEFCON-1")
 }
 
 enum class SupplyStatus(val label: String) {
@@ -31,6 +31,31 @@ enum class SupplyStatus(val label: String) {
     LOW_MEDS("缺药 / 甲破"),
     CRITICAL("弹药 / 血线告急")
 }
+
+enum class LineupPurpose(val label: String) {
+    BREACH("破点强攻"),
+    RECON("侦察排点"),
+    DENIAL("卡门封锁"),
+    SMOKE_EXTRACT("封烟撤离")
+}
+
+data class GadgetLineup(
+    val id: String,
+    val mapId: String,
+    val mapName: String,
+    val sectorId: String,
+    val sectorName: String,
+    val operator: OperatorRole,
+    val gadgetName: String,
+    val purpose: LineupPurpose,
+    val title: String,
+    val standPoint: String,
+    val aimCue: String,
+    val landingEffect: String,
+    val timingTip: String,
+    val elevationDeg: Int,
+    val powerLabel: String
+)
 
 data class TacticalSector(
     val id: String,
@@ -77,5 +102,6 @@ data class TacticalBriefing(
     val movementAdvice: String,
     val operatorSynergy: String,
     val voiceCallout: String,
-    val isOfflineEngine: Boolean = false
+    val isOfflineEngine: Boolean = false,
+    val recommendedLineupId: String? = null
 )
