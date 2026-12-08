@@ -1,11 +1,22 @@
-<div align="center">
+# 三角洲指挥（Delta Force Tactical Command）
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+专为《三角洲行动》玩家打造的实时语音战术指挥 Android 应用，支持 **在线 Gemini 实时战术推演** 与 **完全离线本地战术引擎** 双模式。
 
-  <h1>Built with AI Studio</h2>
+## 手机端直接下载 APK 安装包
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+代码推送到 GitHub 后，仓库内置的 GitHub Actions（`.github/workflows/build-apk.yml`）会自动编译生成 `.apk` 安装包并发布到 **Releases**：
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+1. 在手机浏览器或 GitHub App 中打开本仓库页面。
+2. 进入 **Releases**（或点击右侧/下方的 **Latest** 发布版本）。
+3. 点击下载 **`DeltaTac-debug.apk`** 到手机本地，打开即可安装（如提示风险限制，开启“允许安装未知来源应用”）。
 
-</div>
+> 如果 **Releases** 中暂未看到文件，请点击仓库顶部的 **Actions** -> 选择 **Build Android APK** -> 点击 **Run workflow**，等待约 2-4 分钟构建完成后即可在 **Releases** 或该次构建底部的 **Artifacts** 中下载。
+
+## 核心功能
+
+- **实时语音报点 + 文本/快捷报点**：在游戏内人工识别脚步、枪声、干员技能后口述或一键报点。
+- **双引擎在线/离线切换**：
+  - 联网状态：调用 Firebase AI Logic（Gemini）结合地图、干员、小队人数、护甲与物资状态实时研判。
+  - 无网络或手动切换**离线模式**：自动切换至本地离线战术规则引擎，并优先调用系统离线语音识别与本地 TTS 语音播报。
+- **战术地图雷达**：内置烽火地带（零号大坝、长弓溪谷、巴克什、航天基地）与全面战场（攀升、烬区）关键点位与撤离区标记。
+- **本地战局日志**：所有战术简报均通过 Room 本地保存，支持离线回看与语音重播。

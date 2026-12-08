@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">三角洲指挥</string>
+    <string name="nav_command">战术指挥</string>
+    <string name="nav_map">地图报点</string>
+    <string name="nav_logs">战局日志</string>
+    <string name="ai_firebase_notice">Gemini 实时战术引擎已就绪：结合地图、干员与语音情报毫秒级推演</string>
+    <string name="cd_tactical_banner">战术指挥地形雷达背景</string>
+    <string name="cd_voice_mic">语音报点输入</string>
+    <string name="cd_tts_toggle">切换战术语音播报</string>
+    <string name="cd_send_intel">发送战场情报</string>
+    <string name="cd_clear_logs">清空战局日志</string>
+    <string name="cd_replay_voice">播报此战术指令</string>
+</resources>

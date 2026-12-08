@@ -1,0 +1,6 @@
+{
+  "name": "三角洲指挥",
+  "description": "三角洲行动实时语音战术指挥助手，支持人工战场报点语音输入、AI实时态势分析与战术建议播报。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
