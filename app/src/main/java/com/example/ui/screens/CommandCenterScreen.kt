@@ -137,6 +137,7 @@ fun CommandCenterScreen(
     onClearVoiceError: () -> Unit,
     onToggleAutoVoice: () -> Unit,
     onToggleOfflineMode: () -> Unit,
+    onSwitchToOfflineAndRetry: () -> Unit,
     onSpeakBriefing: (TacticalBriefing) -> Unit,
     onStopSpeaking: () -> Unit,
     onNavigateToMap: () -> Unit,
@@ -260,6 +261,7 @@ fun CommandCenterScreen(
             // 5. Engine Mode & Connectivity Banner
             item {
                 EngineModeBanner(
+                    isFirebaseAvailable = uiState.isFirebaseAvailable,
                     isDeviceOnline = uiState.isDeviceOnline,
                     preferOfflineMode = uiState.preferOfflineMode,
                     isUsingOfflineEngine = uiState.isUsingOfflineEngine,
@@ -274,7 +276,10 @@ fun CommandCenterScreen(
                         AnalyzingCard(statusText = state.partialStatus)
                     }
                     is TacticalAnalysisResult.Error -> {
-                        ErrorAlertCard(message = state.message)
+                        ErrorAlertCard(
+                            message = state.message,
+                            onSwitchToOfflineAndRetry = onSwitchToOfflineAndRetry
+                        )
                     }
                     else -> Unit
                 }
@@ -840,6 +845,7 @@ private fun VoiceCommandDock(
 
 @Composable
 private fun EngineModeBanner(
+    isFirebaseAvailable: Boolean,
     isDeviceOnline: Boolean,
     preferOfflineMode: Boolean,
     isUsingOfflineEngine: Boolean,
@@ -850,10 +856,13 @@ private fun EngineModeBanner(
     val accentColor = if (isUsingOfflineEngine) TacAmber else TacEmerald
 
     val statusText = when {
+        !isFirebaseAvailable -> "本地离线引擎运行中（当前安装包未含 Firebase 配置，可无网直接使用）"
         !isDeviceOnline -> "离线模式（无网络）：已自动切换本地战术引擎 + 离线语音"
         preferOfflineMode -> "离线战术模式（手动锁定）：本地规则引擎运行中，零流量消耗"
         else -> stringResource(R.string.ai_firebase_notice)
     }
+
+    val canToggle = isFirebaseAvailable && isDeviceOnline
 
     Surface(
         shape = MaterialTheme.shapes.small,
@@ -890,10 +899,11 @@ private fun EngineModeBanner(
             Spacer(modifier = Modifier.width(8.dp))
             AssistChip(
                 onClick = onToggleOfflineMode,
-                enabled = isDeviceOnline,
+                enabled = canToggle,
                 label = {
                     Text(
                         text = when {
+                            !isFirebaseAvailable -> "本地引擎"
                             !isDeviceOnline -> "无网络"
                             preferOfflineMode -> "切回在线"
                             else -> "离线模式"
@@ -905,7 +915,7 @@ private fun EngineModeBanner(
                     containerColor = TacObsidian.copy(alpha = 0.7f),
                     labelColor = accentColor,
                     disabledContainerColor = TacObsidian.copy(alpha = 0.45f),
-                    disabledLabelColor = TacTextMuted
+                    disabledLabelColor = accentColor
                 ),
                 border = BorderStroke(1.dp, accentColor.copy(alpha = 0.5f)),
                 modifier = Modifier
@@ -943,20 +953,38 @@ private fun AnalyzingCard(statusText: String) {
 }
 
 @Composable
-private fun ErrorAlertCard(message: String) {
+private fun ErrorAlertCard(
+    message: String,
+    onSwitchToOfflineAndRetry: () -> Unit
+) {
     Card(
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = TacCrimsonContainer),
         border = BorderStroke(1.dp, TacCrimson),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(Icons.Default.Warning, contentDescription = null, tint = TacCrimson)
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(message, style = MaterialTheme.typography.bodyMedium, color = TacTextPrimary)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Warning, contentDescription = null, tint = TacCrimson)
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(message, style = MaterialTheme.typography.bodyMedium, color = TacTextPrimary)
+            }
+            Button(
+                onClick = onSwitchToOfflineAndRetry,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = TacAmber,
+                    contentColor = TacObsidian
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("fallback_local_engine_button")
+            ) {
+                Text("立即切换本地离线战术引擎重试", style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 }

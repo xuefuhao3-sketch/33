@@ -21,6 +21,7 @@ import com.example.data.model.TacticalSector
 import com.example.network.NetworkMonitor
 import com.example.voice.VoiceCommandController
 import com.example.voice.VoiceListenState
+import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -37,6 +38,7 @@ data class TacticalUiState(
     val autoVoiceBroadcast: Boolean = true,
     val preferOfflineMode: Boolean = false,
     val isDeviceOnline: Boolean = true,
+    val isFirebaseAvailable: Boolean = false,
     val analysisState: TacticalAnalysisResult = TacticalAnalysisResult.Idle,
     val latestBriefing: TacticalBriefing? = null,
     val voiceListenState: VoiceListenState = VoiceListenState.Idle,
@@ -44,7 +46,7 @@ data class TacticalUiState(
     val isSpeaking: Boolean = false
 ) {
     val isUsingOfflineEngine: Boolean
-        get() = preferOfflineMode || !isDeviceOnline
+        get() = !isFirebaseAvailable || preferOfflineMode || !isDeviceOnline
 }
 
 class TacticalViewModel(application: Application) : AndroidViewModel(application) {
@@ -55,6 +57,9 @@ class TacticalViewModel(application: Application) : AndroidViewModel(application
     private val logDao = TacticalLogDatabase.getInstance(application).tacticalLogDao()
     private val voiceController = VoiceCommandController(application)
     private val networkMonitor = NetworkMonitor(application)
+
+    private val isFirebaseAvailable: Boolean =
+        FirebaseApp.getApps(application).isNotEmpty()
 
     private val _contextState = MutableStateFlow(BattlefieldContext())
     private val _intelInput = MutableStateFlow("")
@@ -105,13 +110,18 @@ class TacticalViewModel(application: Application) : AndroidViewModel(application
             autoVoiceBroadcast = vn.autoVoice,
             preferOfflineMode = vn.preferOffline,
             isDeviceOnline = vn.isOnline,
+            isFirebaseAvailable = isFirebaseAvailable,
             analysisState = core.analysis,
             latestBriefing = core.briefing,
             voiceListenState = vn.listenState,
             isSpeechServiceAvailable = voiceController.isRecognitionAvailable,
             isSpeaking = vn.speaking
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TacticalUiState())
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        TacticalUiState(isFirebaseAvailable = isFirebaseAvailable)
+    )
 
     init {
         viewModelScope.launch {
@@ -227,7 +237,7 @@ class TacticalViewModel(application: Application) : AndroidViewModel(application
 
     fun startVoiceRecognition() {
         voiceController.stopSpeaking()
-        val preferOffline = _preferOffline.value || !_isDeviceOnline.value
+        val preferOffline = !isFirebaseAvailable || _preferOffline.value || !_isDeviceOnline.value
         voiceController.startListening(preferOffline = preferOffline) { recognizedText ->
             _intelInput.value = recognizedText
             submitIntelReport(recognizedText)
@@ -247,7 +257,7 @@ class TacticalViewModel(application: Application) : AndroidViewModel(application
         if (report.isEmpty()) return
 
         _intelInput.value = report
-        val useOfflineEngine = _preferOffline.value || !_isDeviceOnline.value
+        val useOfflineEngine = !isFirebaseAvailable || _preferOffline.value || !_isDeviceOnline.value
         val activeEngine = if (useOfflineEngine) localOfflineEngine else geminiRepository
 
         analysisJob?.cancel()
@@ -263,6 +273,12 @@ class TacticalViewModel(application: Application) : AndroidViewModel(application
                 }
             }
         }
+    }
+
+    fun switchToOfflineAndRetry() {
+        _preferOffline.value = true
+        viewModelScope.launch { prefsRepo.updatePreferOfflineMode(true) }
+        submitIntelReport()
     }
 
     fun requestSectorIntelAnalysis(sector: TacticalSector, asEnemy: Boolean) {

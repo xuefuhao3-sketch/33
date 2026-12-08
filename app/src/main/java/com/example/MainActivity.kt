@@ -216,6 +216,7 @@ fun DeltaTacticalApp(
                             onClearVoiceError = viewModel::clearVoiceError,
                             onToggleAutoVoice = viewModel::toggleAutoVoiceBroadcast,
                             onToggleOfflineMode = viewModel::toggleOfflineMode,
+                            onSwitchToOfflineAndRetry = viewModel::switchToOfflineAndRetry,
                             onSpeakBriefing = viewModel::speakBriefing,
                             onStopSpeaking = viewModel::stopSpeaking,
                             onNavigateToMap = { navigateToRoute(TacticalRoute.Map.route) },
