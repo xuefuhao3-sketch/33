@@ -10,9 +10,14 @@ object LineupGuideCatalog {
     val lineups: List<GadgetLineup> =
         spaceCityLunaCoreLineups +
             spaceCityLunaOuterLineups +
+            spaceCityLunaExpandedLineups +
             spaceCityVyronLineups +
+            spaceCityVyronExpandedLineups +
+            spaceCitySpecialistsExpandedLineups +
             damAndSpaceLineups +
-            valleyBrakkeshPrisonLineups
+            zeroDamExpandedLineups +
+            valleyBrakkeshPrisonLineups +
+            otherMapsExpandedLineups
 
     fun lineupsForMap(mapId: String): List<GadgetLineup> =
         lineups.filter { it.mapId == mapId }

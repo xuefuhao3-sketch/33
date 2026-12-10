@@ -29,16 +29,16 @@ object DeltaForceCatalog {
         TacticalMap(
             id = "space_city",
             name = "航天基地",
-            subtitle = "五大房重装绞肉 · 露娜42箭与威龙虎蹲16式核心图",
-            description = "离心室(H1)、浮力室(H2)、蓝室(H3)、黑室(H4)、总裁连廊、中控二员与组装牢区全覆盖。",
+            subtitle = "五大房重装绞肉 · 露娜76箭与威龙虎蹲34式核心图",
+            description = "离心室(H1)、浮力室(H2)、蓝室(H3)、黑室/黑市(H4)、总裁连廊、中控二员与组装牢区全覆盖。",
             sectors = listOf(
                 TacticalSector("sc_dorm", "W1", "宿舍与西大", ThreatLevel.HIGH, 0.16f, 0.24f, "西北复活区与打印室，开局花坛抽西大/二员电箭高频爆发区"),
                 TacticalSector("sc_core", "H1", "离心室与发射区", ThreatLevel.CRITICAL, 0.40f, 0.20f, "全图最肥且含联动电闸与水池，水传导10米电箭与发射台老太点必学"),
-                TacticalSector("sc_ceo", "VIP", "总裁室连廊", ThreatLevel.CRITICAL, 0.68f, 0.18f, "高级保险与超算争夺中心，威龙门侧台子虎蹲三连与露娜折射电箭核心"),
+                TacticalSector("sc_ceo", "VIP", "总裁室连廊", ThreatLevel.CRITICAL, 0.68f, 0.18f, "高级保险与超算争夺中心，威龙门侧台子虎蹲与露娜折射电箭核心（15点位+）"),
                 TacticalSector("sc_buoyancy", "H2", "浮力室", ThreatLevel.HIGH, 0.86f, 0.34f, "深潜池水传导与黄板反弹电二楼核心区，含威龙大深坑下落保命身法"),
                 TacticalSector("sc_mid", "MID", "中控与二员通道", ThreatLevel.HIGH, 0.44f, 0.44f, "五大建筑交通动脉，全复活点抽二员电箭、黄板瞬炸与65米极限炮核心"),
                 TacticalSector("sc_blue", "H3", "蓝室", ThreatLevel.HIGH, 0.82f, 0.56f, "东北侧双层回廊含保险箱与直升机闸，二楼折射打断一楼拉闸极强"),
-                TacticalSector("sc_black", "H4", "黑室", ThreatLevel.HIGH, 0.62f, 0.64f, "暗角航空箱与通往总裁必经楼梯，侦察箭+楼梯反弹电/瞬爆虎蹲必清"),
+                TacticalSector("sc_black", "H4", "黑室", ThreatLevel.HIGH, 0.62f, 0.64f, "黑室(黑市)暗角航空箱与通往总裁必经楼梯，侦察箭+楼梯反弹电/瞬爆虎蹲必清"),
                 TacticalSector("sc_assembly", "A2", "组装室与牢区", ThreatLevel.HIGH, 0.18f, 0.60f, "西南立体机械台与牢大/牢三窄道，二通反电牢大与喷气登高台主战场"),
                 TacticalSector("sc_extract", "EX1", "飞升者/双闸撤离", ThreatLevel.CRITICAL, 0.46f, 0.84f, "拉闸全图通报，蜂医双L烟、露娜防老六扫箭与乌鲁鲁火烧撤离博弈点", isExtraction = true)
             )
